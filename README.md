@@ -19,6 +19,10 @@ This is a single-page website that presents a poem exploring the tension between
 
 Pure HTML + CSS + vanilla JS. No build tools, no dependencies. Open `index.html` in a browser.
 
+## Analytics
+
+Vercel Web Analytics is loaded from `index.html` using Vercel's HTML tracking script; no package installation is required. To collect data, enable **Web Analytics** for this project in the Vercel dashboard under **Analytics**, then redeploy the site. Analytics data is available in the Vercel dashboard after visitors load the deployed site.
+
 ## Author
 
 Poem by [Kori Jane Spaulding](https://korijanes.com/)
