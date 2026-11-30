@@ -1,0 +1,221 @@
+/* ============================================================
+   VARIABLES & RESET
+   ============================================================ */
+:root {
+  --bg: #0a0a0f;
+  --text: #e8e0d4;
+  --text-muted: #8a8078;
+  --gold: #c9a84c;
+  --gold-mid: rgba(201, 168, 76, 0.35);
+  --gold-dim: rgba(201, 168, 76, 0.15);
+  --gold-faint: rgba(201, 168, 76, 0.07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  line-height: 1.95;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   BACKGROUND LAYERS
+   ============================================================ */
+
+/* Floating particles layer */
+#particles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Two image layers — we crossfade between them */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background-size: cover;
+  background-position: center center;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+/* Per-layer dark overlay so text is always readable */
+.bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.74);
+}
+
+/* Edge vignette for a cinematic frame */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+      transparent 35%,
+      rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+main {
+  position: relative;
+  z-index: 3;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 2rem 10rem;
+}
+
+/* ============================================================
+   POEM BODY
+   ============================================================ */
+.poem {
+  padding-top: clamp(6rem, 22vh, 12rem);
+}
+
+/* Each stanza starts invisible, slides up on enter */
+.stanza {
+  opacity: 0;
+  transform: translateY(36px);
+  transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stanza.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stanza p {
+  margin-bottom: 1.15em;
+}
+
+.stanza p:last-child {
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   ORNAMENT DIVIDERS
+   ============================================================ */
+.ornament {
+  text-align: center;
+  color: var(--gold-mid);
+  font-size: 0.7rem;
+  margin: 4.5rem 0;
+  letter-spacing: 0.5em;
+
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.ornament.visible {
+  opacity: 1;
+}
+
+/* ============================================================
+   FINAL STANZA — isolated, dramatic
+   ============================================================ */
+.stanza.final {
+  text-align: center;
+  margin-top: 1rem;
+  padding: 4rem 0 2rem;
+}
+
+.stanza.final p {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--gold);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 0 60px rgba(201, 168, 76, 0.28),
+    0 0 20px rgba(201, 168, 76, 0.1);
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  margin-top: 9rem;
+  text-align: center;
+}
+
+.footer-rule {
+  width: 40px;
+  height: 1px;
+  background: var(--gold-dim);
+  margin: 0 auto 1.6rem;
+}
+
+footer p {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+footer a {
+  color: var(--text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid var(--gold-dim);
+  padding-bottom: 1px;
+  transition: color 0.35s ease;
+}
+
+footer a:hover {
+  color: var(--gold);
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  main {
+    padding: 0 1.4rem 7rem;
+  }
+
+  .ornament {
+    margin: 3.5rem 0;
+  }
+
+  .stanza.final {
+    padding: 2.5rem 0 1rem;
+  }
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+
+  .stanza,
+  .ornament {
+    transition: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .bg-layer {
+    transition: none !important;
+  }
+}
