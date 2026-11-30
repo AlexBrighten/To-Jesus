@@ -41,41 +41,51 @@ const bgB = document.getElementById('bgB');
 let activeLayer = bgA;
 let inactiveLayer = bgB;
 let currentIndex = -1;
-const preloaded = new Set();
+let backgroundRequest = 0;
+const imageLoads = new Map();
 
-/** Preload an image URL into browser cache without displaying it */
+/** Load an image once and share the result between preloading and transitions. */
 function preloadImage(url) {
-  if (preloaded.has(url)) return;
-  preloaded.add(url);
+  if (imageLoads.has(url)) return imageLoads.get(url);
+
   const img = new Image();
+  const load = new Promise((resolve, reject) => {
+    img.onload = () => resolve(url);
+    img.onerror = () => {
+      imageLoads.delete(url);
+      reject(new Error(`Unable to load background image: ${url}`));
+    };
+  });
+  imageLoads.set(url, load);
   img.src = url;
+  return load;
 }
 
 /** Crossfade the background to the image for stanza [index] */
-function switchBackground(index) {
-  if (index === currentIndex) return;
+async function switchBackground(index) {
   if (index < 0 || index >= STANZA_IMAGES.length) return;
-  currentIndex = index;
+  const request = ++backgroundRequest;
+  if (index === currentIndex) return;
 
   const url = STANZA_IMAGES[index];
+  try {
+    await preloadImage(url);
+  } catch (error) {
+    console.error(error);
+    return;
+  }
+
+  if (request !== backgroundRequest) return;
+
   inactiveLayer.style.backgroundImage = `url("${url}")`;
-
-  // Allow one frame to register the new backgroundImage before fading
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      inactiveLayer.style.opacity = '1';
-      activeLayer.style.opacity = '0';
-
-      // Swap references
-      const temp = activeLayer;
-      activeLayer = inactiveLayer;
-      inactiveLayer = temp;
-    });
-  });
+  inactiveLayer.style.opacity = '1';
+  activeLayer.style.opacity = '0';
+  [activeLayer, inactiveLayer] = [inactiveLayer, activeLayer];
+  currentIndex = index;
 
   // Preload the next image while this one fades in
   if (index + 1 < STANZA_IMAGES.length) {
-    preloadImage(STANZA_IMAGES[index + 1]);
+    preloadImage(STANZA_IMAGES[index + 1]).catch(error => console.error(error));
   }
 }
 
@@ -106,23 +116,30 @@ const revealObserver = new IntersectionObserver((entries) => {
 stanzas.forEach(el => revealObserver.observe(el));
 ornaments.forEach(el => revealObserver.observe(el));
 
-// Background observer — switches image when stanza is well in view
-const bgObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const index = parseInt(entry.target.dataset.index, 10);
-      if (!isNaN(index)) switchBackground(index);
+// Keep the background in sync with the stanza nearest the viewport center.
+let backgroundUpdateScheduled = false;
+function updateBackground() {
+  if (backgroundUpdateScheduled) return;
+  backgroundUpdateScheduled = true;
+  requestAnimationFrame(() => {
+    backgroundUpdateScheduled = false;
+    const center = window.innerHeight / 2;
+    const stanza = [...stanzas].reduce((closest, candidate) => {
+      if (!closest) return candidate;
+      const candidateDistance = Math.abs(candidate.getBoundingClientRect().top + candidate.offsetHeight / 2 - center);
+      const closestDistance = Math.abs(closest.getBoundingClientRect().top + closest.offsetHeight / 2 - center);
+      return candidateDistance < closestDistance ? candidate : closest;
+    }, null);
+    if (stanza) {
+      const index = Number(stanza.dataset.index);
+      if (Number.isInteger(index)) switchBackground(index);
     }
   });
-}, {
-  threshold: 0.4,
-});
+}
 
-stanzas.forEach(el => bgObserver.observe(el));
-
-// Preload first two images immediately on page load
-preloadImage(STANZA_IMAGES[0]);
-preloadImage(STANZA_IMAGES[1]);
+window.addEventListener('scroll', updateBackground, { passive: true });
+window.addEventListener('resize', updateBackground);
+updateBackground();
 
 
 // ============================================================
@@ -160,12 +177,7 @@ function initParticles() {
   particles = Array.from({ length: PARTICLE_COUNT }, () => createParticle(true));
 }
 
-let lastTime = 0;
-
 function drawParticles(timestamp) {
-  const delta = timestamp - lastTime;
-  lastTime = timestamp;
-
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   particles.forEach(p => {
